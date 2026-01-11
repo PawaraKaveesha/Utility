@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="FlowGrid mark">
+  <defs>
+    <linearGradient id="m1" x1="0" x2="1">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="18" fill="url(#m1)"/>
+  <text x="50" y="56" fill="#fff" font-family="Poppins,Segoe UI,Roboto,Arial" font-weight="700" font-size="44" text-anchor="middle" dominant-baseline="middle">FG</text>
+</svg>

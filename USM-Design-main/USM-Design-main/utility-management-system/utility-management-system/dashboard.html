@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>UMS Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .modal {
+      display: flex; align-items: center; justify-content: center;
+      position: fixed; left:0; top:0; width:100vw; height:100vh; z-index: 9999;
+      background: rgba(0,0,0,0.6);
+    }
+    .modal-content {
+      background: rgba(14,42,74,0.22); /* translucent blue tint */
+      color: #e8eef8;
+      padding: 2rem 2.2rem;
+      border-radius: 1.3rem;
+      min-width: 340px;
+      max-width: 90vw;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+      display: flex; flex-direction: column; align-items: stretch;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(59,130,246,0.08);
+    }
+    .modal-content input {
+      margin: 0.4rem 0 1rem 0;
+      padding: 0.68rem;
+      border: 1.2px solid rgba(59,130,246,0.22);
+      border-radius: 0.4rem; background: rgba(255,255,255,0.02); color:#e8eef8;
+      font-size: 1.12rem;
+    }
+  </style>
+</head>
+<body class="app-body">
+  <video class="bg-video" autoplay muted loop playsinline>
+    <source src="assets/login-bg.mp4" type="video/mp4">
+  </video>
+  <div class="bg-overlay"></div>
+  <header class="topbar site-nav">
+    <div class="nav-inner">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <button id="backBtn" class="btn back-btn" aria-label="Go back">◂</button>
+        <a class="nav-logo" href="dashboard.html">FlowGrid</a>
+      </div>
+      <nav class="nav-links">
+        <a class="nav-link" href="dashboard.html">Dashboard</a>
+        <a class="nav-link" href="dashboard.html#billingPanel">Billing</a>
+        <a class="nav-link" href="dashboard.html#managerPanel">Analytics</a>
+      </nav>
+      <div class="topbar-right">
+        <span id="currentUserLabel"></span>
+        <button id="logoutBtn" class="btn small">Logout</button>
+      </div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar"><nav id="menu"></nav></aside>
+    <main class="content">
+	
+	<!-- MANAGER PANEL -->
+<section id="managerPanel" class="panel hidden">
+  <div class="panel-header">
+    <h2 id="managerTitle"></h2>
+    <div class="panel-actions">
+      <button class="btn action-btn pattern-1" data-action="refresh-manager">Refresh</button>
+      <button class="btn action-btn pattern-2" data-action="export-manager">Export</button>
+      <a class="btn small" href="manager.html">Open</a>
+    </div>
+  </div>
+  <div class="card full">
+    <h3>Average Usage Per Month</h3>
+    <div class="chart-container"><canvas id="managerAverageChart"></canvas></div>
+  </div>
+  <div class="card full">
+    <h3>Customer Usage Stats</h3>
+    <div id="managerGrid" class="manager-grid"></div>
+  </div>
+</section>
+
+      <!-- METER READER PANEL -->
+      <section id="readerPanel" class="panel hidden">
+        <div class="panel-header">
+          <h2>Meter reader workspace</h2>
+          <div class="panel-actions">
+            <button class="btn action-btn pattern-3" data-action="add-reading">New Reading</button>
+            <button class="btn action-btn pattern-1" data-action="import-readings">Import</button>
+            <a class="btn small" href="reader.html">Open</a>
+          </div>
+        </div>
+        <p id="readerUtilityLabel"></p>
+        <div class="card full">
+          <h3>Enter new reading</h3>
+          <form id="readerForm" class="grid-form">
+            <div>
+              <label>Customer ID</label>
+              <select id="readerCustomerId"></select>
+            </div>
+            <div>
+              <label>Month</label>
+              <select id="readerMonth">
+                <option>January</option><option>February</option><option>March</option>
+                <option>April</option><option>May</option><option>June</option>
+                <option>July</option><option>August</option><option>September</option>
+                <option>October</option><option>November</option><option>December</option>
+              </select>
+            </div>
+            <div>
+              <label>Units</label>
+              <input id="readerUnits" type="number" min="0" required>
+            </div>
+            <button class="btn primary-btn" type="submit">Save reading</button>
+          </form>
+        </div>
+        <div class="card full">
+          <h3>Recent readings</h3>
+          <table id="readerTable" class="table">
+            <thead>
+              <tr><th>Customer</th><th>Month</th><th>Utility</th><th>Units</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- BILLING PANEL -->
+      <section id="billingPanel" class="panel hidden">
+        <div class="panel-header">
+          <h2>Billing workspace</h2>
+          <div class="panel-actions">
+            <button class="btn action-btn pattern-2" data-action="approve-all">Approve all</button>
+            <button class="btn action-btn pattern-1" data-action="export-bills">Export</button>
+            <a class="btn small" href="billing.html">Open</a>
+          </div>
+        </div>
+        <p>Review generated bills, approve or notify customers (clerks see only their utility).</p>
+        <div class="card full">
+          <h3>All bills</h3>
+          <table class="table" id="billingTable">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Month</th>
+                <th>Utility</th>
+                <th>Units</th>
+                <th>Total (Rs.)</th>
+                <th>Paid (Rs.)</th>
+                <th>Outstanding</th>
+                <th>Status</th>
+                <th>Approve</th>
+                <th>Notify</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+	  
+	  <!-- ADMIN SETTINGS PANEL -->
+<section id="adminPanel" class="panel hidden">
+  <div class="panel-header">
+    <h2>Admin Controls</h2>
+    <div class="panel-actions">
+      <button class="btn action-btn pattern-1" data-action="save-rates">Save</button>
+      <button class="btn action-btn pattern-2" data-action="reset-rates">Reset</button>
+      <a class="btn small" href="admin.html">Open</a>
+    </div>
+  </div>
+  <div class="card full">
+    <h3>Set Unit Rates for Utilities</h3>
+    <form id="ratesForm" class="grid-form" style="max-width:340px">
+      <div>
+        <label>Water rate (per unit)</label>
+        <input type="number" id="rateWater" min="0" step="0.01" required>
+      </div>
+      <div>
+        <label>Electricity rate (per unit)</label>
+        <input type="number" id="rateElectricity" min="0" step="0.01" required>
+      </div>
+      <div>
+        <label>Gas rate (per unit)</label>
+        <input type="number" id="rateGas" min="0" step="0.01" required>
+      </div>
+      <button type="submit" class="btn primary-btn" style="margin-top:0.7rem;">Save Rates</button>
+    </form>
+    <div id="rateSaveMsg" style="margin-top:1rem;color:#16a34a;"></div>
+  </div>
+</section>
+
+      <!-- CUSTOMER PANEL WITH TABS, SUMMARY CARDS, PAYMENTS, MODAL -->
+      <section id="customerPanel" class="panel hidden">
+        <h2>Welcome, <span id="cusName"></span></h2>
+        <p>Your address: <span id="cusAddr"></span></p>
+        <div class="utility-tabs">
+          <button class="tab-link active" data-tab="payment">Payment</button>
+          <button class="tab-link" data-tab="water">Water</button>
+          <button class="tab-link" data-tab="gas">Gas</button>
+          <button class="tab-link" data-tab="electricity">Electricity</button>
+          <!-- Telecom tab removed -->
+        </div>
+        <!-- Payment Tab -->
+        <div id="tab-content-payment" class="tab-content" style="display:block;">
+          <h3>Payment workspace</h3>
+          <p>See your full payment history and bill status.</p>
+          <div class="card full">
+            <h3>Payment history</h3>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Utility</th>
+                  <th>Units</th>
+                  <th>Total Bill</th>
+                  <th>Paid</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="customerHistory"></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Water Tab -->
+        <div id="tab-content-water" class="tab-content" style="display:none;">
+          <h3>Water usage</h3>
+          <div class="utility-summary-card">
+            <div><span class="us-label">Month</span>
+              <select id="water-month-select">
+                <option>January</option><option>February</option><option>March</option>
+                <option>April</option><option>May</option><option>June</option>
+                <option>July</option><option>August</option><option>September</option>
+                <option>October</option><option>November</option><option>December</option>
+              </select>
+            </div>
+            <div><span class="us-label">Units used</span>
+              <span id="water-units-value">---</span>
+            </div>
+            <div><span class="us-label">Price (Rs.)</span>
+              <span id="water-rs-value">---</span>
+            </div>
+            <div><span class="us-label">Status</span>
+              <span id="water-standing-value">---</span>
+            </div>
+          </div>
+          <div class="card full">
+            <h3>Water usage by month</h3>
+            <div class="chart-container"><canvas id="waterUsageChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Gas Tab -->
+        <div id="tab-content-gas" class="tab-content" style="display:none;">
+          <h3>Gas usage</h3>
+          <div class="utility-summary-card">
+            <div><span class="us-label">Month</span>
+              <select id="gas-month-select">
+                <option>January</option><option>February</option><option>March</option>
+                <option>April</option><option>May</option><option>June</option>
+                <option>July</option><option>August</option><option>September</option>
+                <option>October</option><option>November</option><option>December</option>
+              </select>
+            </div>
+            <div><span class="us-label">Units used</span>
+              <span id="gas-units-value">---</span>
+            </div>
+            <div><span class="us-label">Price (Rs.)</span>
+              <span id="gas-rs-value">---</span>
+            </div>
+            <div><span class="us-label">Status</span>
+              <span id="gas-standing-value">---</span>
+            </div>
+          </div>
+          <div class="card full">
+            <h3>Gas usage by month</h3>
+            <div class="chart-container"><canvas id="gasUsageChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Electricity Tab -->
+        <div id="tab-content-electricity" class="tab-content" style="display:none;">
+          <h3>Electricity usage</h3>
+          <div class="utility-summary-card">
+            <div><span class="us-label">Month</span>
+              <select id="elec-month-select">
+                <option>January</option><option>February</option><option>March</option>
+                <option>April</option><option>May</option><option>June</option>
+                <option>July</option><option>August</option><option>September</option>
+                <option>October</option><option>November</option><option>December</option>
+              </select>
+            </div>
+            <div><span class="us-label">Units used</span>
+              <span id="elec-units-value">---</span>
+            </div>
+            <div><span class="us-label">Price (Rs.)</span>
+              <span id="elec-rs-value">---</span>
+            </div>
+            <div><span class="us-label">Status</span>
+              <span id="elec-standing-value">---</span>
+            </div>
+          </div>
+          <div class="card full">
+            <h3>Electricity usage by month</h3>
+            <div class="chart-container"><canvas id="elecUsageChart"></canvas></div>
+          </div>
+        </div>
+        <!-- Telecom Tab REMOVED -->
+        <!-- Payment Modal -->
+        <div id="paymentModal" class="modal" style="display:none;">
+          <div class="modal-content">
+            <h3>Utility Payment Gateway</h3>
+            <form id="gatewayForm">
+              <label>Card number</label>
+              <input id="cardNumber" type="text" maxlength="19" placeholder="1234 5678 9012 3456" required pattern="[0-9 ]{19,}">
+              <label>Expiry (MM/YY)</label>
+              <input id="cardExpiry" type="text" maxlength="5" placeholder="08/27" required pattern="[0-9/]{5}">
+              <label>CVC</label>
+              <input id="cardCvc" type="password" maxlength="4" placeholder="123" required pattern="[0-9]{3,4}">
+              <button type="submit" class="btn primary-btn" style="margin-top:1rem;">Confirm Payment</button>
+              <button type="button" id="cancelBtn" class="btn" style="margin-top:1rem;">Cancel</button>
+              <div id="gatewayError" style="color:#ea3838; margin-top:0.5rem;"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="js/app.js"></script>
+  <script src="js/payments.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/billing.js"></script>
+  <script src="js/manager.js"></script>
+  <div id="invoiceTemplate" style="display:none; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:9999; background:#ffffff; color:#111; padding:18px; border-radius:10px; width:780px; max-width:94%; box-shadow:0 12px 40px rgba(0,0,0,0.35); font-family: Roboto, Arial, sans-serif;">
+    <div style="text-align:center; margin-bottom:8px;">
+      <h2 style="margin:0;color:#111;">FlowGrid Invoice</h2>
+      <div style="font-size:0.9rem;color:#444;">Official Receipt</div>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;color:#111;">
+      <div style="flex:1 1 45%"><strong>Customer ID:</strong> <span id="invCustomerId"></span></div>
+      <div style="flex:1 1 55%"><strong>Name:</strong> <span id="invCustomerName"></span></div>
+      <div style="flex-basis:100%"><strong>Address:</strong> <span id="invCustomerAddress"></span></div>
+    </div>
+    <hr style="border:none;border-top:1px solid #eee;margin:12px 0;">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;color:#111;">
+      <div style="flex:1"><strong>Month:</strong> <span id="invMonth"></span></div>
+      <div style="flex:1"><strong>Utility:</strong> <span id="invUtility"></span></div>
+      <div style="flex:1"><strong>Units:</strong> <span id="invUnits"></span></div>
+    </div>
+    <div style="margin-top:10px;color:#111;">
+      <div><strong>Total (Rs.):</strong> <span id="invTotal"></span></div>
+      <div><strong>Amount Paid (Rs.):</strong> <span id="invAmountPaid"></span></div>
+      <div><strong>Outstanding (Rs.):</strong> <span id="invOutstanding"></span></div>
+    </div>
+    <div style="margin-top:14px;text-align:center;color:#666;font-size:0.9rem;">Thank you for using FlowGrid.</div>
+  </div>
+  <script src="js/app.js"></script>
+  <script src="js/payments.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/billing.js"></script>
+  <script src="js/manager.js"></script>
+  <script>
+    // Tab switching
+    document.addEventListener('DOMContentLoaded', function () {
+      const tabLinks = document.querySelectorAll('.utility-tabs .tab-link');
+      const tabContents = document.querySelectorAll('.tab-content');
+      tabLinks.forEach(btn => {
+        btn.addEventListener('click', function() {
+          tabLinks.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          tabContents.forEach(tc => tc.style.display = 'none');
+          const selectedPanel = document.getElementById('tab-content-' + btn.dataset.tab);
+          if (selectedPanel) selectedPanel.style.display = 'block';
+        });
+      });
+      // back button
+      const back = document.getElementById('backBtn');
+      if (back) back.addEventListener('click', function() { window.history.back(); });
+        // action buttons
+        document.querySelectorAll('.action-btn').forEach(b => {
+          b.addEventListener('click', function() {
+            const act = b.dataset.action;
+            if (act === 'refresh-manager') { if (typeof renderManagerPanel === 'function') renderManagerPanel(); }
+            else if (act === 'export-manager') { alert('Exporting manager analytics (CSV)'); }
+            else if (act === 'add-reading') { document.getElementById('readerUnits')?.focus(); }
+            else if (act === 'import-readings') { alert('Import readings - not implemented'); }
+            else if (act === 'approve-all') { alert('Approve all bills - simulated'); }
+            else if (act === 'export-bills') { alert('Exporting bills (CSV)'); }
+            else if (act === 'save-rates') { document.getElementById('ratesForm')?.dispatchEvent(new Event('submit',{cancelable:true})); }
+            else if (act === 'reset-rates') { localStorage.removeItem('utilityRates'); alert('Rates reset to defaults'); location.reload(); }
+          });
+        });
+    });
+
+    // Customer payment
+    function renderCustomerBills() {
+      const user = JSON.parse(localStorage.getItem("currentUser") || null);
+      const tbody = document.getElementById("customerHistory");
+      if (!user || !tbody) return;
+      const bills = (JSON.parse(localStorage.getItem("bills") || "[]") || [])
+        .filter(b => b.customerId === user.id);
+      tbody.innerHTML = "";
+      bills.forEach((b, i) => {
+        const canPay = b.status !== "Paid";
+        tbody.innerHTML += `<tr>
+          <td>${b.month}</td>
+          <td>${b.utility}</td>
+          <td>${b.units}</td>
+          <td>${b.total}</td>
+          <td>${b.paid}</td>
+          <td>${b.status || "Unpaid"}</td>
+          <td>${canPay ? `<button class="payBtn" data-bill="${i}">Pay</button>` : ""}</td>
+        </tr>`;
+      });
+    }
+    document.addEventListener("DOMContentLoaded", renderCustomerBills);
+
+    // Payment modal logic
+    document.addEventListener("click", function(e) {
+      if (e.target.classList.contains("payBtn")) {
+        e.preventDefault();
+        const i = e.target.dataset.bill;
+        document.getElementById("paymentModal").style.display = "flex";
+        document.getElementById("gatewayForm").setAttribute("data-idx", i);
+        document.getElementById("gatewayForm").reset();
+        document.getElementById("gatewayError").textContent = "";
+      }
+      if (e.target.id === "cancelBtn") {
+        document.getElementById("paymentModal").style.display = "none";
+      }
+    });
+
+    document.getElementById("gatewayForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const cardNumber = document.getElementById("cardNumber").value.trim();
+      const exp = document.getElementById("cardExpiry").value.trim();
+      const cvc = document.getElementById("cardCvc").value.trim();
+      const idx = this.getAttribute("data-idx");
+      if (!/^\d{4} \d{4} \d{4} \d{4}$/.test(cardNumber)) {
+        document.getElementById("gatewayError").textContent = "Enter a valid 16-digit card number.";
+        return;
+      }
+      if (!/^\d{2}\/\d{2}$/.test(exp)) {
+        document.getElementById("gatewayError").textContent = "Enter a valid expiry date.";
+        return;
+      }
+      if (!/^\d{3,4}$/.test(cvc)) {
+        document.getElementById("gatewayError").textContent = "Enter a valid CVC.";
+        return;
+      }
+      let bills = JSON.parse(localStorage.getItem("bills") || "[]");
+      if (bills[idx]) {
+        bills[idx].paid = bills[idx].total;
+        bills[idx].status = "Awaiting Approval";
+        localStorage.setItem("bills", JSON.stringify(bills));
+        document.getElementById("paymentModal").style.display = "none";
+        renderCustomerBills();
+        setupUtilitySummaryUpdates();
+        updateUtilityCharts();
+        alert("Payment successful! Awaiting clerk approval.");
+      }
+    });
+
+    // --- Utility summary + chart update JS ---
+    function fillUtilityCard(config) {
+      const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+      const monthSelector = document.getElementById(config.monthId);
+      const unitsSpan = document.getElementById(config.unitsId);
+      const priceSpan = document.getElementById(config.priceId);
+      const standingSpan = document.getElementById(config.standingId);
+      if (!user || !monthSelector || !unitsSpan || !priceSpan || !standingSpan) return;
+      const bills = JSON.parse(localStorage.getItem("bills") || "[]");
+      const bill = bills.find(
+        b => b.customerId === user.id &&
+            b.utility === config.utility &&
+            b.month === monthSelector.value
+      );
+      unitsSpan.textContent = bill ? bill.units : "---";
+      priceSpan.textContent = bill ? bill.total : "---";
+      let statusText = "---";
+      if (bill) {
+        if (bill.status === "Paid") statusText = "Paid";
+        else if (bill.status === "Awaiting Approval") statusText = "Awaiting Approval";
+        else statusText = "Outstanding: Rs. " + (bill.total - (bill.paid || 0));
+      }
+      standingSpan.textContent = statusText;
+    }
+
+    function setupUtilitySummaryUpdates() {
+      const configs = [
+          { utility: "Water", monthId: "water-month-select", unitsId: "water-units-value", priceId: "water-rs-value", standingId: "water-standing-value" },
+          { utility: "Electricity", monthId: "elec-month-select", unitsId: "elec-units-value", priceId: "elec-rs-value", standingId: "elec-standing-value" },
+          { utility: "Gas", monthId: "gas-month-select", unitsId: "gas-units-value", priceId: "gas-rs-value", standingId: "gas-standing-value" }
+        // Telecom config removed
+      ];
+      configs.forEach(c => {
+        if (document.getElementById(c.monthId)) {
+          document.getElementById(c.monthId).addEventListener("change", () => {
+            fillUtilityCard(c);
+          });
+        }
+        fillUtilityCard(c);
+      });
+    }
+
+    function updateUtilityCharts() {
+      const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+      const monthOrder = [
+        "January","February","March","April","May","June",
+        "July","August","September","October","November","December"
+      ];
+      function genData(util, unitsKey) {
+        const bills = JSON.parse(localStorage.getItem("bills") || "[]")
+          .filter(b => b.customerId === user.id && b.utility === util);
+        const data = monthOrder.map(month =>
+          (bills.find(b => b.month === month) || {})[unitsKey] || 0
+        );
+        return data;
+      }
+      if (window.waterChart) window.waterChart.destroy();
+      if (window.elecChart) window.elecChart.destroy();
+      if (window.gasChart) window.gasChart.destroy();
+
+      const ctxWater = document.getElementById('waterUsageChart').getContext('2d');
+      const ctxElec = document.getElementById('elecUsageChart').getContext('2d');
+      const ctxGas = document.getElementById('gasUsageChart').getContext('2d');
+
+      window.waterChart = new Chart(ctxWater, {
+        type: 'line',
+        data: { labels: monthOrder, datasets: [{ label: "Water units", data: genData("Water", "units"), borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,0.14)", tension:0.2, fill:true }]},
+        options: {responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+      });
+
+      window.elecChart = new Chart(ctxElec, {
+        type: 'line',
+        data: { labels: monthOrder, datasets: [{ label: "Electricity units", data: genData("Electricity", "units"), borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.14)", tension:0.2, fill:true }]},
+        options: {responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+      });
+
+      window.gasChart = new Chart(ctxGas, {
+        type: 'line',
+        data: { labels: monthOrder, datasets: [{ label: "Gas units", data: genData("Gas", "units"), borderColor: "#f97316", backgroundColor: "rgba(249,115,22,0.12)", tension:0.2, fill:true }]},
+        options: {responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+      });
+
+      // Telecom chart removed entirely
+    }
+
+    // Initial utility setup and chart
+    document.addEventListener("DOMContentLoaded", function() {
+      setupUtilitySummaryUpdates();
+      updateUtilityCharts();
+    });
+
+    // Update utility cards/charts on click, tab, payment, approval
+    document.addEventListener("click", function(e) {
+      if (e.target.classList.contains("tab-link") ||
+          e.target.classList.contains("payBtn") ||
+          e.target.classList.contains("approveBtn") ||
+          e.target.classList.contains("notifyBtn")) {
+        setupUtilitySummaryUpdates();
+        updateUtilityCharts();
+      }
+    });
+
+    // Also update when bills are changed elsewhere or on tab focus
+    window.addEventListener("focus", function() {
+      setupUtilitySummaryUpdates();
+      updateUtilityCharts();
+    });
+	
+	function renderManagerPanel() {
+  const user = JSON.parse(localStorage.getItem("currentUser") || "{}");
+  if (!user || user.role !== "manager") return;
+  const bills = (JSON.parse(localStorage.getItem("bills") || "[]") || [])
+    .filter(b => b.utility === user.utility);
+
+  // Prepare monthly totals/averages
+  const months = [
+    "January","February","March","April","May","June",
+    "July","August","September","October","November","December"
+  ];
+  const customers = JSON.parse(localStorage.getItem("customers") || "[]");
+  const customerIds = customers.map(c => c.id);
+
+  // Monthly average usage
+  const monthlyAverages = months.map(month => {
+    const billsForMonth = bills.filter(b => b.month === month);
+    const total = billsForMonth.reduce((sum,b) => sum + (b.units || 0), 0);
+    return billsForMonth.length ? (total / billsForMonth.length) : 0;
+  });
+
+  // Chart.js average usages
+  if (window.managerAvgChart) window.managerAvgChart.destroy();
+  const ctx = document.getElementById("managerAverageChart").getContext("2d");
+  window.managerAvgChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: months,
+      datasets: [{
+        label: "Average Units",
+        data: monthlyAverages,
+        borderColor: "#06b6d4",
+        backgroundColor: "rgba(6,182,212,0.18)",
+        tension:0.19,
+        fill:true
+      }]
+    },
+    options: {responsive:true, plugins:{legend:{display:true}}, scales:{y:{beginAtZero:true}}}
+  });
+
+  // Customer usage table stats
+  const customerUnitMap = {};
+  bills.forEach(b => {
+    if (!customerUnitMap[b.customerId]) customerUnitMap[b.customerId] = [];
+    customerUnitMap[b.customerId].push(b.units || 0);
+  });
+  const rows = customerIds.map(id => {
+    const unitsList = customerUnitMap[id] || [];
+    const sum = unitsList.reduce((a,b)=>a+b,0);
+    const avg = unitsList.length ? (sum / unitsList.length) : 0;
+    const customer = customers.find(c => c.id === id);
+    return {
+      name: customer ? customer.name : id,
+      sum: Math.round(sum*100)/100,
+      avg: Math.round(avg*100)/100
+    };
+  }).filter(r => r.sum > 0);
+
+  document.getElementById("managerTitle").innerText = `${user.utility} - Manager Dashboard`;
+  const grid = document.getElementById("managerGrid");
+  grid.innerHTML = rows.map((r, idx) => `
+    <div class="manager-tile">
+      <h4>${r.name}</h4>
+      <div> <strong>Total:</strong> ${r.sum.toLocaleString()}</div>
+      <div> <strong>Average:</strong> ${r.avg.toLocaleString()}</div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <button class="btn small" data-idx="${idx}" data-name="${r.name}" onclick="(function(e){const el=e.currentTarget; const px=el.parentElement.parentElement; const details=px.querySelector('.manager-details'); if(details){ details.classList.toggle('hidden'); el.textContent = details.classList.contains('hidden') ? 'Details ▾' : 'Details ▴'; } })(event)">Details ▾</button>
+      </div>
+      <div class="manager-details hidden" style="margin-top:8px;color:#cfe8ff;">
+        <div><strong>Customer:</strong> ${r.name}</div>
+        <div><strong>Avg units:</strong> ${r.avg}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.addEventListener("DOMContentLoaded", renderManagerPanel);
+window.addEventListener("focus", renderManagerPanel); // update after data changes
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Admin Controls</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-body">
+  <video class="bg-video" autoplay muted loop playsinline>
+    <source src="assets/login-bg.mp4" type="video/mp4">
+  </video>
+  <div class="bg-overlay"></div>
+  <header class="topbar site-nav">
+    <div class="nav-inner">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <a class="nav-logo" href="dashboard.html">FlowGrid</a>
+      </div>
+      <nav class="nav-links">
+        <a class="nav-link" href="dashboard.html">Dashboard</a>
+        <a class="nav-link" href="admin.html">Admin</a>
+      </nav>
+      <div class="topbar-right">
+        <button onclick="history.back()" class="btn small">Back</button>
+      </div>
+    </div>
+  </header>
+  <main class="content">
+    <section id="adminPanel" class="panel panel--admin">
+      <div class="panel-header">
+        <h2>Admin Controls</h2>
+        <div class="panel-actions">
+          <button class="btn action-btn pattern-1" data-action="save-rates">Save</button>
+          <button class="btn action-btn pattern-2" data-action="reset-rates">Reset</button>
+        </div>
+      </div>
+      <div class="card full">
+        <h3>Set Unit Rates for Utilities</h3>
+        <form id="ratesForm" class="grid-form" style="max-width:340px">
+          <div>
+            <label>Water rate (per unit)</label>
+            <input type="number" id="rateWater" min="0" step="0.01" required>
+          </div>
+          <div>
+            <label>Electricity rate (per unit)</label>
+            <input type="number" id="rateElectricity" min="0" step="0.01" required>
+          </div>
+          <div>
+            <label>Gas rate (per unit)</label>
+            <input type="number" id="rateGas" min="0" step="0.01" required>
+          </div>
+          <button type="submit" class="btn primary-btn" style="margin-top:0.7rem;">Save Rates</button>
+        </form>
+        <div id="rateSaveMsg" style="margin-top:1rem;color:#16a34a;"></div>
+      </div>
+    </section>
+  </main>
+  <script src="js/app.js"></script>
+</body>
+</html>

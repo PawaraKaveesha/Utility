@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Meter Reader</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app-body">
+  <video class="bg-video" autoplay muted loop playsinline>
+    <source src="assets/login-bg.mp4" type="video/mp4">
+  </video>
+  <div class="bg-overlay"></div>
+  <header class="topbar site-nav">
+    <div class="nav-inner">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <a class="nav-logo" href="dashboard.html">FlowGrid</a>
+      </div>
+      <nav class="nav-links">
+        <a class="nav-link" href="dashboard.html">Dashboard</a>
+        <a class="nav-link" href="reader.html">Reader</a>
+      </nav>
+      <div class="topbar-right">
+        <button onclick="history.back()" class="btn small">Back</button>
+      </div>
+    </div>
+  </header>
+  <main class="content">
+    <section id="readerPanel" class="panel panel--reader">
+      <div class="panel-header">
+        <h2>Meter reader workspace</h2>
+        <div class="panel-actions">
+          <button class="btn action-btn pattern-3" data-action="add-reading">New Reading</button>
+          <button class="btn action-btn pattern-1" data-action="import-readings">Import</button>
+        </div>
+      </div>
+      <p id="readerUtilityLabel"></p>
+      <div class="card full">
+        <h3>Enter new reading</h3>
+        <form id="readerForm" class="grid-form">
+          <div>
+            <label>Customer ID</label>
+            <select id="readerCustomerId"></select>
+          </div>
+          <div>
+            <label>Month</label>
+            <select id="readerMonth">
+              <option>January</option><option>February</option><option>March</option>
+              <option>April</option><option>May</option><option>June</option>
+              <option>July</option><option>August</option><option>September</option>
+              <option>October</option><option>November</option><option>December</option>
+            </select>
+          </div>
+          <div>
+            <label>Units</label>
+            <input id="readerUnits" type="number" min="0" required>
+          </div>
+          <button class="btn primary-btn" type="submit">Save reading</button>
+        </form>
+      </div>
+      <div class="card full">
+        <h3>Recent readings</h3>
+        <div id="readerList" class="card-grid" style="margin-top:0.8rem"></div>
+      </div>
+    </section>
+  </main>
+  <script src="js/app.js"></script>
+  <script src="js/reader.js"></script>
+</body>
+</html>

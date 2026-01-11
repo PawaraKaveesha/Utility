@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>UMS – Sign up</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-body signup">
+  <video class="bg-video" autoplay muted loop playsinline>
+    <source src="assets/login-bg.mp4" type="video/mp4">
+  </video>
+  <div class="bg-overlay"></div>
+
+  <div class="auth-overlay"></div>
+  <svg aria-hidden="true" viewBox="0 0 800 400" preserveAspectRatio="none" style="position:fixed;inset:0;z-index:-3;opacity:0.1;">
+    <defs>
+      <linearGradient id="g2" x1="0" x2="1">
+        <stop offset="0%" stop-color="#06b6d4" />
+        <stop offset="100%" stop-color="#8b5cf6" />
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="800" height="400" fill="url(#g2)" opacity="0.06"></rect>
+  </svg>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="nav-logo" href="index.html">FlowGrid</a>
+      <nav class="nav-links">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="signup.html">Sign up</a>
+        <a class="nav-link" href="dashboard.html">Dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-card">
+    <button class="btn back-btn" onclick="window.history.back();" style="margin-bottom:0.8rem;">Back</button>
+    <div class="auth-brand">
+      <div class="logo-mark" aria-hidden="true"></div>
+      <div class="brand-title">Create customer account</div>
+    </div>
+    <p class="subtitle">Register as a new utility customer</p>
+
+    <form id="signupForm">
+      <div class="form-group">
+        <label for="signupUsername">Username</label>
+        <input id="signupUsername" type="text" required>
+      </div>
+      <div class="form-group">
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" type="password" required>
+      </div>
+      <div class="form-group">
+        <label for="signupConfirm">Confirm password</label>
+        <input id="signupConfirm" type="password" required>
+      </div>
+      <div class="form-group">
+        <label for="signupAddress">Address</label>
+        <input id="signupAddress" type="text" required>
+      </div>
+      <button type="submit" class="btn primary-btn" style="width:100%; margin-top:0.6rem;">
+        Sign up
+      </button>
+      <p id="signupError" class="error-text"></p>
+      <p id="signupSuccess" class="success-text"></p>
+    </form>
+
+    <p style="margin-top:1.1rem; font-size:0.95rem;">
+      Already have an account?
+      <a href="index.html">Back to login</a>
+    </p>
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
